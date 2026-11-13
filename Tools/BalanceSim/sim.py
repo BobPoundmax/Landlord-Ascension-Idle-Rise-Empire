@@ -22,8 +22,8 @@ N = len(TYPES)
 SIMPLIFICATIONS = [
     "Дерево фонда упрощено до 3 цепочек: налог (−1% за узел, до −15%), доход (+5% за узел), «Наследство» (стартовый капитал).",
     "В оффлайне конфискация не запускается (приближение моратория из 06 §3).",
-    "Стук: knock_rate тапов/с онлайн; настойчивость растёт +0.2 за стук (если интервал ≤ 0.5 с) до ×5; после 30 с серии — усталость, бот честно отдыхает 15 с (не стучит).",
-    "Тапы по кассам: бот собирает 1 кассу (самую полную) каждые TAP_INTERVAL секунд онлайн. Автосбор — лестница группы (D-045): вышибала 1/4 тиков, коллектор 2/4, агент 3/4, управляющий все.",
+    "Стук (D-046): knock_rate тапов/с онлайн в одну дверь. Пока есть тики в кассах — стук забирает ⌊настойчивость⌋ тиков из самой полной кассы (с налогом, без усталости); кассы пусты — заначка (без налога, с усталостью). Настойчивость +0.2 за стук (интервал ≤ 0.5 с) до ×5; после 30 с заначки — отдых 15 с.",
+    "Отдельного тапа по кассам нет: кассы собирает стук. Автосбор — лестница группы (D-045): вышибала 1/4 тиков, коллектор 2/4, агент 3/4, управляющий все.",
     "Кошелёк ловится с вероятностью 90%; «Риелтор» моделируется как ускорение тиков ×2 (механики заселения ещё нет).",
     "Ускорения из 09 §7 (арендаторы, класс жилья, комбо), утренний выкуп, кредиты, ачивки, Некрокадастр, IAP — НЕ моделируются.",
 ]
@@ -147,6 +147,7 @@ class Run:
         self.fatigue = 0.0              # 0..FATIGUE_MAX seconds of streak
         self.exhausted_until = -1e18
         self.last_knock = -1e18
+        self.knock_acc = 0.0
         self.cash = meta.start_cash()
         self.earned = 0.0
         self.peak_gross = 0.0
@@ -229,21 +230,54 @@ class Run:
             v *= P["BILLIONAIRE_KNOCK"]
         return v
 
+    def rent_target(self):
+        """Storage the polite knock takes from: closest to idle (most ticks), tie -> pricier type (D-046)."""
+        best = None
+        for i in range(N):
+            if self.count[i] and not self.managed[i] and self.ticks[i] > 1e-9:
+                if best is None or (self.ticks[i], i) > (self.ticks[best], best):
+                    best = i
+        return best
+
     def knock_second(self, t, rate, stats):
-        """One second of knocking at `rate` taps/s with persistence + fatigue (02 §2.2)."""
-        if rate <= 0 or t < self.exhausted_until:
-            return                                   # bot rests while the hand is exhausted
+        """One second of knocking at `rate` taps/s (02 §2.2, D-046).
+        Rent phase: a knock takes floor(persistence) ticks from a storage (taxed, no fatigue).
+        Stash phase: all storages empty -> KnockValue x persistence (untaxed, builds fatigue)."""
+        if rate <= 0:
+            return
+        exhausted = t < self.exhausted_until
         gap = t - self.last_knock
         if gap > 1.0 + P["KNOCK_COMBO_RESET"]:        # a real pause happened
             self.combo = 1.0
             self.fatigue = max(0.0, self.fatigue - P["FATIGUE_DECAY"] * (gap - 1.0))
-        c0 = self.combo
-        if 1.0 / rate <= P["KNOCK_COMBO_INTERVAL"]:
-            self.combo = min(P["KNOCK_COMBO_MAX"], c0 + P["KNOCK_COMBO_STEP"] * rate)
-        self._receive(rate * 0.5 * (c0 + self.combo) * self.knock_value(t), stats, "knock")
-        self.last_knock = t
-        if t >= self.kfrenzy_until:                  # no fatigue during the Billionaire
-            self.fatigue += 1.0
+        grow = 1.0 / rate <= P["KNOCK_COMBO_INTERVAL"]
+        self.knock_acc += rate
+        knocked, stash = False, 0
+        while self.knock_acc >= 1.0:
+            self.knock_acc -= 1.0
+            i = self.rent_target()
+            if i is not None:
+                take = min(1.0 if exhausted else float(int(self.combo)), self.ticks[i])
+                money = self.storage[i] * take / self.ticks[i]
+                self.storage[i] -= money
+                self.ticks[i] -= take
+                if self.ticks[i] < 1e-9:
+                    self.storage[i], self.ticks[i] = 0.0, 0
+                self._receive(money * (1 - self.tax(TYPES[i][5])), stats, "rent")
+                stats["rent_knocks"] = stats.get("rent_knocks", 0) + 1
+            elif not exhausted:
+                self._receive(self.combo * self.knock_value(t), stats, "knock")
+                stash += 1
+            else:
+                self.knock_acc = 0.0                  # hand exhausted, nothing owed: bot rests
+                break
+            knocked = True
+            if grow and not exhausted:
+                self.combo = min(P["KNOCK_COMBO_MAX"], self.combo + P["KNOCK_COMBO_STEP"])
+        if knocked:
+            self.last_knock = t
+        if stash and t >= self.kfrenzy_until:         # no fatigue during the Billionaire
+            self.fatigue += stash / rate
         if self.fatigue >= P["FATIGUE_MAX"]:
             self.exhausted_until = t + P["FATIGUE_REST_SEC"]
             self.fatigue, self.combo = 0.0, 1.0
@@ -394,7 +428,7 @@ class Run:
 class Bot:
     def __init__(self, tap_interval, ads_per_day, knock_rate, knock_weight,
                  manager_value=0.5, donate_min=10, donate_ratio=1.0):
-        self.tap_interval = tap_interval
+        self.tap_interval = tap_interval      # unused since D-046 (storages are collected by knocking)
         self.ads_per_day = ads_per_day
         self.knock_rate = knock_rate
         self.knock_weight = knock_weight
@@ -484,16 +518,8 @@ class Bot:
                 m.streak += 1
                 m.streak_last_day = day
             m.streak_expires = t + 86400
-        # knock on the door
+        # knock on the door: collects storages (rent), then shakes the stash (D-046)
         r.knock_second(t, self.knock_rate, stats)
-        # collect the fullest unmanaged storage
-        self.tap_timer += 1
-        if self.tap_timer >= self.tap_interval:
-            self.tap_timer = 0
-            best = max((i for i in range(N) if r.count[i] and not r.managed[i]),
-                       key=lambda i: r.storage[i], default=None)
-            if best is not None:
-                r.collect(best, stats)
         # greedy buying by payback
         for _ in range(200):
             opts = self.options(r, t)
