@@ -41,7 +41,7 @@ P = dict(
     MANAGER_GROUP_UNLOCK=25,  # total buildings in the group (scope 'group')
     # scope 'ladder' (D-045): bouncer -> collector -> agent -> manager, per group, one-time each
     LADDER_UNLOCK=[10, 25, 50, 100],                 # total buildings in the group
-    LADDER_SHARE=[0.25, 0.50, 0.75, 1.0],            # takes 1/2/3/4 of every 4 ticks; 4 = manager
+    LADDER_SHARE=[0.50, 0.75, 0.90, 1.0],            # D-047: 1 of 2, 3 of 4, 9 of 10 ticks; 4 = manager (was 25/50/75)
     LADDER_COST_MULT=[50, 500, 5e4, 5e6],            # = TIER_COST_MULT at 10/25/50/100, x Base of the group's top type
     LADDER_PRICE_SCALE=0.25,                         # 4x cheaper than the x2 tier upgrade of that grade
     MANAGER_GROUP_MULT=3,     # price = MULT x Base cost of the group's most expensive type
