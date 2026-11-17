@@ -80,10 +80,10 @@ S0  каркас ──► S1 ядро «деньги текут» ──► S2 
 | [x] S2-4 | **Лестница автосбора** на группу (D-045/047): 4 ступени 50/75/90/100%, цена = ¼ тира, открытие по 10/25/50/100 зданий; доля — целыми тиками через счётчик-остаток, приход управляющего собирает кассы группы | `Core/Systems/AutomationSystem.cs`, `Commands` | Доля уходит в Cash за вычетом налога, остаток в кассе |
 | [ ] S2-5 | **Тир-апгрейды** (команда `BuyTierCommand` уже есть — нужна симулятору; осталось UI) 1/10/25/…/1000 (×2), остаются после продажи (D-027) | `Core/Systems`, `Commands` | TierMult = 2^bought |
 | [x] S2-6 | **Налоговый персонал групп** (04 §3.1) | `Core/Systems` | −2/−3/−4/−6% только своей группе |
-| [ ] S2-7 | **Сейв**: `SaveData` DTO ≠ runtime-state, `SaveMapper`, Newtonsoft JSON + GZip, `SaveVersion` + `IMigration`, атомарная запись tmp → `File.Replace` → `.bak` (08 §3) | `Services/Save` | Round-trip без потерь; битый файл → загрузка `.bak` |
-| [ ] S2-8 | Автосейв каждые 30 с + `OnApplicationPause`/`Focus`; экспорт/импорт Base64 (отладочный) | `Bootstrap/GameRoot` | Убить процесс → прогресс не потерян (≤ 30 с) |
-| [ ] S2-9 | **Оффлайн**: чанки по 60 с через `Simulation.Advance(..., SimMode.Offline)`, защита от перевода часов, TechCap 7 суток (08 §4) | `Core/Offline` | 8 ч оффлайна < 50 мс; offline ≡ online для управляемых типов |
-| [ ] S2-10 | Экран **«Пока вас не было»** (без рекламы): заработано, налог, обслуживание, долг | `Presentation/` | Показывается при оффлайне ≥ 30 мин |
+| [x] S2-7 | **Сейв**: `SaveData` DTO ≠ runtime-state, `SaveMapper`, Newtonsoft JSON + GZip, `SaveVersion` + `IMigration`, атомарная запись tmp → `File.Replace` → `.bak` (08 §3) | `Services/Save` | Round-trip без потерь; битый файл → загрузка `.bak` |
+| [x] S2-8 | Автосейв каждые 30 с + `OnApplicationPause`/`Focus`/`Quit`; экспорт/импорт Base64 есть в `SaveSerializer` (кнопки — в debug-панели S2-11); меню **Landlord ▸ Save ▸ Delete Save** | `Bootstrap/GameRoot` | Убить процесс → прогресс не потерян (≤ 30 с) |
+| [x] S2-9 | **Оффлайн**: чанки по 60 с через `Simulation.Advance(..., SimMode.Offline)`, защита от перевода часов, TechCap 7 суток (08 §4) | `Core/Offline` | 8 ч оффлайна < 50 мс; offline ≡ online для управляемых типов |
+| [x] S2-10 | Экран **«Пока вас не было»** (без рекламы; скриншот `Docs/Screenshots/ui_offline.png`): заработано, налог, обслуживание, долг | `Presentation/` | Показывается при оффлайне ≥ 30 мин |
 | [ ] S2-11 | **Debug-панель** (08 §8.3): ×10 скорость, +деньги, +8 ч, сброс сейва; только в Development Build | `Presentation/Debug` | Не попадает в release-сборку |
 | [ ] S2-12 | UI: ✅ полоса группы (ступень, найм, налог по источникам), ✅ обслуживание и долг в шапке; осталось: «Бухгалтерия» v0 (02 §7) | `Presentation/` | Игрок видит, за что списали деньги |
 

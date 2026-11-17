@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
+using Landlord.Core;
 using Landlord.Core.Commands;
 using Landlord.Core.Formatting;
 using Landlord.Core.Systems;
@@ -78,8 +80,75 @@ namespace Landlord.UI
             BuildTopBar(root);
             BuildDoor(root);
             BuildCards(root);
+            _root = root;
             Refresh();
         }
+
+        private RectTransform _root;
+        private GameObject _offlinePanel;
+
+        /// <summary>True while the "while you were away" screen is open.</summary>
+        public bool IsOfflineReportOpen => _offlinePanel != null;
+
+        /// <summary>
+        /// "While you were away" (S2-10, 06 §5 without the ad buttons): what automation collected, what was
+        /// withheld and charged, what waits in storages. Everything is already applied; the button only closes it.
+        /// </summary>
+        public void ShowOfflineReport(OfflineReport report)
+        {
+            if (report == null || _root == null) return;
+            if (_offlinePanel != null) Destroy(_offlinePanel);
+
+            var dim = UiFactory.Image("OfflineReport", _root, new Color(0, 0, 0, 0.75f));
+            dim.rectTransform.Stretch();
+            dim.raycastTarget = true; // blocks taps on the game behind
+            _offlinePanel = dim.gameObject;
+
+            var panel = UiFactory.Image("Panel", dim.transform, UiFactory.Panel).rectTransform;
+            panel.Place(0.5f, 0.5f, 0.5f, 0.5f, -470, -420, -470, -420);
+
+            var title = UiFactory.Text("Title", panel, 52, UiFactory.Accent, TextAlignmentOptions.Center,
+                "Good morning, tycoon!");
+            title.rectTransform.Place(0, 1, 1, 1, 24, -110, 24, 30);
+            var away = UiFactory.Text("Away", panel, 32, UiFactory.TextDim, TextAlignmentOptions.Center,
+                "You were away " + NumberFormatter.FormatDuration(report.Seconds));
+            away.rectTransform.Place(0, 1, 1, 1, 24, -170, 24, 115);
+
+            var t = report.Totals;
+            var lines = new StringBuilder();
+            Line(lines, "Automation collected", "+" + NumberFormatter.Format(t.AutoCollectedNet), "#73D973");
+            Line(lines, "  tax withheld", "-" + NumberFormatter.Format(t.AutoCollectedTax), "#B4B8C0");
+            Line(lines, "Upkeep", "-" + NumberFormatter.Format(t.Maintenance), "#F27366");
+            if (t.Interest > 0) Line(lines, "Debt interest", "-" + NumberFormatter.Format(t.Interest), "#F27366");
+            Line(lines, "Waiting in storages", NumberFormatter.Format(report.StoredAfter) +
+                (report.FullStorages > 0 ? $"  ({report.FullStorages} full!)" : ""), "#F2BF40");
+            if (t.LostToFullStorage > 0) Line(lines, "Lost to full storages", "-" + NumberFormatter.Format(t.LostToFullStorage), "#B4B8C0");
+            lines.Append('\n');
+            Line(lines, "Cash", (report.CashChange >= 0 ? "+" : "") + NumberFormatter.Format(report.CashChange) +
+                " → $" + NumberFormatter.Format(report.CashAfter), report.EndedInDebt ? "#F27366" : "#FFFFFF");
+
+            var body = UiFactory.Text("Body", panel, 36, UiFactory.TextMain, TextAlignmentOptions.TopLeft, lines.ToString());
+            body.rectTransform.Place(0, 0, 1, 1, 48, 200, 48, 200);
+            body.textWrappingMode = TextWrappingModes.Normal;
+            body.lineSpacing = 12;
+
+            var hint = UiFactory.Text("Hint", panel, 28, UiFactory.TextDim, TextAlignmentOptions.Center,
+                report.EndedInDebt ? "You are in debt: knock to collect the storages!" : "Knock on the door to collect the storages.");
+            hint.rectTransform.Place(0, 0, 1, 0, 24, 150, 24, -190);
+
+            var ok = UiFactory.Button("Ok", panel, UiFactory.Accent, "Got it", 40, CloseOfflineReport, out var okLabel);
+            okLabel.color = UiFactory.Background;
+            ok.GetComponent<RectTransform>().Place(0.5f, 0, 0.5f, 0, -220, 40, -220, -140);
+        }
+
+        public void CloseOfflineReport()
+        {
+            if (_offlinePanel != null) Destroy(_offlinePanel);
+            _offlinePanel = null;
+        }
+
+        private static void Line(StringBuilder sb, string label, string value, string color) =>
+            sb.Append(label).Append("<pos=62%><color=").Append(color).Append('>').Append(value).Append("</color>\n");
 
         private void BuildTopBar(RectTransform root)
         {

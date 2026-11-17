@@ -3,6 +3,8 @@ using System.IO;
 using Landlord.Bootstrap;
 using Landlord.Core.Commands;
 using Landlord.Core.Systems;
+using Landlord.Services.Save;
+using Landlord.Services.Timing;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -15,14 +17,74 @@ namespace Landlord.PlayMode.Tests
     {
         private GameRoot _root;
 
+        private MemorySaveService _saves;
+
         [UnitySetUp]
         public IEnumerator LoadBootstrap()
         {
+            // Never touch the developer's real save in persistentDataPath.
+            _saves = new MemorySaveService();
+            GameRoot.SaveServiceOverride = _saves;
+            GameRoot.TimeServiceOverride = null;
             SceneManager.LoadScene("Bootstrap");
             yield return null;
             yield return null;
             _root = Object.FindAnyObjectByType<GameRoot>();
             Assert.IsNotNull(_root, "GameRoot missing in Bootstrap scene");
+        }
+
+        [TearDown]
+        public void ResetOverrides()
+        {
+            GameRoot.SaveServiceOverride = null;
+            GameRoot.TimeServiceOverride = null;
+        }
+
+        private IEnumerator Reload()
+        {
+            SceneManager.LoadScene("Bootstrap");
+            yield return null;
+            yield return null;
+            _root = Object.FindAnyObjectByType<GameRoot>();
+        }
+
+        [UnityTest]
+        public IEnumerator Save_ThenTwoHoursAway_ShowsReportAndProgress()
+        {
+            var time = new MockTimeService(new System.DateTime(2026, 11, 17, 8, 0, 0, System.DateTimeKind.Utc));
+            GameRoot.TimeServiceOverride = time;
+            yield return Reload();
+
+            var run = _root.State.Run;
+            run.Cash = 500;
+            run.Properties[1].Count = 20;           // garages
+            run.Groups[0].AutomationStage = 1;      // bouncer
+            _root.Save();
+            var earnedBefore = run.RunEarned;
+
+            time.Advance(2 * 3600);
+            yield return Reload();                  // cold start: load + offline catch-up
+
+            Assert.AreEqual(20, _root.State.Run.Properties[1].Count, "progress survived the restart");
+            Assert.Greater(_root.State.Run.RunEarned, earnedBefore, "the bouncer collected while away");
+            Assert.IsTrue(_root.View.IsOfflineReportOpen, "2 h away shows 'while you were away'");
+            yield return RenderScreenshot("ui_offline.png");
+
+            _root.View.CloseOfflineReport();
+            Assert.IsFalse(_root.View.IsOfflineReportOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator ShortAbsence_NoReport()
+        {
+            var time = new MockTimeService(new System.DateTime(2026, 11, 17, 8, 0, 0, System.DateTimeKind.Utc));
+            GameRoot.TimeServiceOverride = time;
+            yield return Reload();
+            _root.Save();
+            time.Advance(10 * 60);
+            yield return Reload();
+            Assert.IsFalse(_root.View.IsOfflineReportOpen);
+            Assert.AreEqual(600, _root.State.Run.Clock, 1, "the 10 minutes were still simulated");
         }
 
         [UnityTest]
@@ -69,6 +131,12 @@ namespace Landlord.PlayMode.Tests
             _root.View.Refresh();
             yield return null;
 
+            yield return RenderScreenshot("ui_v0.png");
+        }
+
+        private static IEnumerator RenderScreenshot(string fileName)
+        {
+            yield return null;
             const int width = 1080, height = 1920;
             var camera = Camera.main;
             var rt = new RenderTexture(width, height, 24);
@@ -84,7 +152,7 @@ namespace Landlord.PlayMode.Tests
 
             var dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs"));
             Directory.CreateDirectory(dir);
-            File.WriteAllBytes(Path.Combine(dir, "ui_v0.png"), tex.EncodeToPNG());
+            File.WriteAllBytes(Path.Combine(dir, fileName), tex.EncodeToPNG());
             Object.Destroy(tex);
             rt.Release();
         }

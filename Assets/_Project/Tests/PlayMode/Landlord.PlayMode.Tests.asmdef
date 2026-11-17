@@ -5,6 +5,7 @@
         "Landlord.Core",
         "Landlord.UI",
         "Landlord.Bootstrap",
+        "Landlord.Services",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",

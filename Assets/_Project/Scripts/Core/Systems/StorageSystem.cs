@@ -19,7 +19,7 @@ namespace Landlord.Core.Systems
     {
         private const double TickEpsilon = 1e-9;
 
-        public static void Advance(BalanceData balance, GameState state, double dt)
+        public static void Advance(BalanceData balance, GameState state, double dt, SimTotals totals = null)
         {
             if (!(dt > 0)) return;
 
@@ -75,13 +75,22 @@ namespace Landlord.Core.Systems
                             p.Storage += rentPerTick;
                             p.Ticks++;
                         }
-                        // else: storage full, the tenants pay the neighbour - the tick is lost
+                        else if (totals != null)
+                        {
+                            totals.LostToFullStorage += rentPerTick; // the tenants pay the neighbour
+                        }
                     }
 
                     if (toCash > 0)
                     {
                         var gross = rentPerTick * toCash;
-                        Treasury.Receive(state, gross * (1 - TaxSystem.TaxRateOfType(balance, state, i)));
+                        var tax = gross * TaxSystem.TaxRateOfType(balance, state, i);
+                        Treasury.Receive(state, gross - tax);
+                        if (totals != null)
+                        {
+                            totals.AutoCollectedGross += gross;
+                            totals.AutoCollectedTax += tax;
+                        }
                     }
                 }
             }

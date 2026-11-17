@@ -36,27 +36,33 @@ namespace Landlord.Core
 
         public BalanceData Balance { get; }
 
-        public void Advance(GameState state, double dt, SimMode mode = SimMode.Online)
+        /// <param name="totals">Optional: accumulates what happened (offline report, simulator stats).</param>
+        public void Advance(GameState state, double dt, SimMode mode = SimMode.Online, SimTotals totals = null)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             if (!(dt > 0) || double.IsInfinity(dt)) return;
 
             state.Run.Clock += dt;
-            ExpenseSystem.Advance(Balance, state, dt);
-            StorageSystem.Advance(Balance, state, dt);
-            DebtSystem.Advance(Balance, state, dt, mode);
+            var maintenance = ExpenseSystem.Advance(Balance, state, dt);
+            StorageSystem.Advance(Balance, state, dt, totals);
+            var interest = DebtSystem.Advance(Balance, state, dt, mode);
+
+            if (totals == null) return;
+            totals.Seconds += dt;
+            totals.Maintenance += maintenance;
+            totals.Interest += interest;
         }
 
         /// <summary>Advances a long interval in chunks (offline catch-up, simulator). The last chunk may be shorter.</summary>
-        public void AdvanceChunked(GameState state, double seconds, double chunk, SimMode mode)
+        public void AdvanceChunked(GameState state, double seconds, double chunk, SimMode mode, SimTotals totals = null)
         {
             if (!(chunk > 0)) throw new ArgumentOutOfRangeException(nameof(chunk));
             if (!(seconds > 0) || double.IsInfinity(seconds)) return;
 
             var steps = (long)Math.Floor(seconds / chunk);
-            for (long i = 0; i < steps; i++) Advance(state, chunk, mode);
+            for (long i = 0; i < steps; i++) Advance(state, chunk, mode, totals);
             var rest = seconds - steps * chunk;
-            if (rest > 1e-12) Advance(state, rest, mode);
+            if (rest > 1e-12) Advance(state, rest, mode, totals);
         }
     }
 }

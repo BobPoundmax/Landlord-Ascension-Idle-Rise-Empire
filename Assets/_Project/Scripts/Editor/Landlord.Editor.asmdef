@@ -1,7 +1,7 @@
 {
     "name": "Landlord.Editor",
     "rootNamespace": "Landlord.EditorTools",
-    "references": ["Landlord.Core", "Landlord.Bootstrap"],
+    "references": ["Landlord.Core", "Landlord.Services", "Landlord.Bootstrap"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

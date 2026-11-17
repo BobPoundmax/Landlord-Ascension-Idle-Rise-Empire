@@ -57,7 +57,7 @@ Assets/_Project/
 |---|---|
 | Формат | `SaveData` DTO (отдельно от runtime-состояния), JSON → GZip |
 | Версионирование | `int SaveVersion` + цепочка `IMigration` (v1→v2→…) |
-| Атомарность | Запись в `save.tmp` → `File.Replace(tmp, save.json, save.bak)` |
+| Атомарность | Запись в `landlord.tmp` → `File.Replace(tmp, landlord.save, landlord.bak)` (фолбэк: копия в .bak + Move, если Replace не поддержан). Реализовано: `Services/Save/FileSaveService` |
 | Резерв | При ошибке парсинга грузим `.bak`, логируем в Crashlytics |
 | Когда | Автосейв каждые 30 с, `OnApplicationPause(true)`, `OnApplicationFocus(false)`, сразу после IAP и престижа |
 | Облако | GPGS Saved Games. Конфликт → выбирать сейв с бо́льшим `LifetimeEarned`, при сомнении показать выбор |
