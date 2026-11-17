@@ -30,5 +30,6 @@ The user communicates in Russian; design docs are in Russian, code and identifie
 ## Commands (Git Bash; `UNITY` = "/c/Program Files/Unity/Hub/Editor/6000.6.1f1/Editor/Unity.exe")
 - EditMode tests: `"$UNITY" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults Logs/editmode.xml -logFile Logs/tests.log`
   (fails if the project is open in the Editor — then run tests from Window ▸ General ▸ Test Runner).
+- PlayMode tests (+ renders `Logs/ui_v0.png`): same command with `-testPlatform PlayMode -testResults Logs/playmode.xml`
 - Re-apply project settings: `"$UNITY" -batchmode -quit -projectPath . -executeMethod Landlord.EditorTools.ProjectSetup.Configure -logFile Logs/setup.log`
 - Balance sim: `python Tools/BalanceSim/sim.py --preset tuned --days 42`

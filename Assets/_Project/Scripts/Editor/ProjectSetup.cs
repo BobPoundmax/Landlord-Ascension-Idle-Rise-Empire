@@ -22,9 +22,28 @@ namespace Landlord.EditorTools
         public static void Configure()
         {
             ConfigurePlayer();
+            ImportTextMeshProEssentials();
             CreateBootstrapScene();
             AssetDatabase.SaveAssets();
             Debug.Log("[ProjectSetup] Done.");
+        }
+
+        /// <summary>TMP needs its default font and settings in Assets/TextMesh Pro, otherwise texts render empty.</summary>
+        [MenuItem("Landlord/Setup/Import TMP Essentials")]
+        public static void ImportTextMeshProEssentials()
+        {
+            if (AssetDatabase.IsValidFolder("Assets/TextMesh Pro")) return;
+            var package = Path.GetFullPath("Packages/com.unity.ugui/Package Resources/TMP Essential Resources.unitypackage");
+            if (!File.Exists(package))
+            {
+                Debug.LogError("[ProjectSetup] TMP Essential Resources not found at " + package);
+                return;
+            }
+            // Interactive editor only: in batch mode the import is queued and lost on -quit
+            // (the resources are committed to git, so a fresh clone does not need this).
+#pragma warning disable CS0618
+            AssetDatabase.ImportPackage(package, false);
+#pragma warning restore CS0618
         }
 
         private static void ConfigurePlayer()
