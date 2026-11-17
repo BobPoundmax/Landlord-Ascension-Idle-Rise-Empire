@@ -23,6 +23,7 @@ namespace Landlord.UI
 
         private IGameSession _session;
         private readonly List<PropertyCardView> _cards = new List<PropertyCardView>();
+        private readonly List<GroupHeaderView> _groups = new List<GroupHeaderView>();
 
         private CachedLabel _cash;
         private CachedLabel _income;
@@ -142,8 +143,13 @@ namespace Landlord.UI
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = content;
 
-            for (var i = 0; i < _session.Balance.PropertyCount; i++)
+            var balance = _session.Balance;
+            for (var i = 0; i < balance.PropertyCount; i++)
+            {
+                var group = balance.Properties[i].GroupIndex;
+                if (_groups.Count == group) _groups.Add(new GroupHeaderView(_session, group, content));
                 _cards.Add(new PropertyCardView(_session, i, content));
+            }
         }
 
         private static void EnsureEventSystem()
@@ -236,10 +242,20 @@ namespace Landlord.UI
             for (var i = 0; i < run.Properties.Count; i++)
                 if (run.Properties[i].Count > 0 || run.Properties[i].PeakCount > 0) lastOwned = i;
 
+            var balance = _session.Balance;
             foreach (var card in _cards)
             {
                 card.SetVisible(card.Type <= lastOwned + ExtraVisibleTypes);
                 card.Refresh();
+            }
+            foreach (var header in _groups)
+            {
+                // A group strip shows once the player owns something in that group.
+                var owned = false;
+                foreach (var i in balance.PropertiesInGroup(header.Group))
+                    if (run.Properties[i].Count > 0 || run.Properties[i].PeakCount > 0) owned = true;
+                header.SetVisible(owned);
+                header.Refresh();
             }
         }
 

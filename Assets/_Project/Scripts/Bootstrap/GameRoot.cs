@@ -84,5 +84,9 @@ namespace Landlord.Bootstrap
         public BuyResult BuyProperty(int type, BuyAmount amount) => BuyPropertyCommand.Execute(Balance, State, type, amount);
 
         public KnockUpgradeError BuyKnockUpgrade() => BuyKnockUpgradeCommand.Execute(Balance, State);
+
+        public GroupUpgradeError BuyAutomation(int group) => BuyAutomationCommand.Execute(Balance, State, group);
+
+        public GroupUpgradeError HireTaxStaff(int group) => HireTaxStaffCommand.Execute(Balance, State, group);
     }
 }

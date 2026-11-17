@@ -20,5 +20,7 @@ namespace Landlord.UI
         KnockResult Knock();
         BuyResult BuyProperty(int type, BuyAmount amount);
         KnockUpgradeError BuyKnockUpgrade();
+        GroupUpgradeError BuyAutomation(int group);
+        GroupUpgradeError HireTaxStaff(int group);
     }
 }

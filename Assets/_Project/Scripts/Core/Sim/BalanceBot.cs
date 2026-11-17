@@ -9,15 +9,19 @@ namespace Landlord.Core.Sim
     /// <summary>
     /// Greedy bot player, a port of Bot in Tools/BalanceSim/sim.py.
     /// Every online second: knock at KnockRate (rests when the hand is exhausted and storages are empty),
-    /// then buy the option with the shortest payback (unit, tier upgrade, hand upgrade) while Cash allows;
-    /// if the best option is unaffordable it waits for it rather than buying something worse.
-    /// Grows with the core: automation ladder, tax staff, ads, wallet and donation join their systems.
+    /// then buy the option with the shortest payback (unit, tier upgrade, hand upgrade, automation step,
+    /// tax staff) while Cash allows; if the best option is unaffordable it waits for it rather than buying
+    /// something worse. Grows with the core: ads, wallet and donation join their systems.
     /// </summary>
     public sealed class BalanceBot
     {
         private const int MaxPurchasesPerSecond = 200;
 
-        private enum Kind { Buy = 0, Knock = 1, Tier = 2 } // order = Python's string order "buy" < "knock" < "tier"
+        // Order = Python's string order of option kinds: "buy" < "knock" < "ladder" < "staff" < "tier".
+        private enum Kind { Buy = 0, Knock = 1, Ladder = 2, Staff = 3, Tier = 4 }
+
+        /// <summary>How much of an automation step's extra share the bot counts as real gain (sim.py manager_value).</summary>
+        public const double AutomationValue = 0.5;
 
         private readonly BalanceData _balance;
         private readonly SimScenario _scenario;
@@ -76,6 +80,16 @@ namespace Landlord.Core.Sim
                         BuyKnockUpgradeCommand.Execute(_balance, state);
                         Milestone?.Invoke("knock_" + state.Run.Knock.UpgradesBought);
                         break;
+                    case Kind.Ladder:
+                        BuyAutomationCommand.Execute(_balance, state, index);
+                        var stage = state.Run.Groups[index].AutomationStage;
+                        Milestone?.Invoke("first_auto");
+                        Milestone?.Invoke($"ladder_{index + 1}_{stage}");
+                        if (stage >= _balance.Automation.Count) Milestone?.Invoke("first_manager");
+                        break;
+                    case Kind.Staff:
+                        HireTaxStaffCommand.Execute(_balance, state, index);
+                        break;
                 }
             }
         }
@@ -129,6 +143,41 @@ namespace Landlord.Core.Sim
                 {
                     var c = Formulas.TierCost(_balance.Properties[i], tier);
                     Consider(c / typeNet, c, Kind.Tier, i);
+                }
+            }
+
+            for (var g = 0; g < _balance.GroupCount; g++)
+            {
+                var types = _balance.PropertiesInGroup(g);
+                var step = BuyAutomationCommand.Next(_balance, state, g);
+                if (step != null && BuyAutomationCommand.BuildingsInGroup(_balance, run, g) >= step.UnlockBuildings)
+                {
+                    var stage = run.Groups[g].AutomationStage;
+                    var net = 0.0;
+                    foreach (var i in types)
+                    {
+                        var c = run.Properties[i].Count;
+                        if (c <= 0) continue;
+                        var unitRent = IncomeSystem.UnitRent(_balance, run, i);
+                        net += unitRent * c * prestige * (1 - TaxSystem.TaxRateOfType(_balance, state, i)) - maintRate * unitRent * c;
+                    }
+                    var deltaShare = step.Share - StorageSystem.AutomationShareOfStage(_balance, stage);
+                    if (net > 0 && deltaShare > 0)
+                    {
+                        var c = Formulas.AutomationCost(_balance, g, stage);
+                        Consider(c / (AutomationValue * deltaShare * net), c, Kind.Ladder, g);
+                    }
+                }
+
+                var slot = HireTaxStaffCommand.Next(_balance, state, g);
+                if (slot != null && HireTaxStaffCommand.IsUnlocked(_balance, state, g, slot))
+                {
+                    var groupGross = IncomeSystem.GrossOfGroup(_balance, state, g);
+                    if (groupGross > 0)
+                    {
+                        var c = HireTaxStaffCommand.Cost(_balance, state, g, slot);
+                        Consider(c / (groupGross * slot.TaxCut), c, Kind.Staff, g);
+                    }
                 }
             }
 

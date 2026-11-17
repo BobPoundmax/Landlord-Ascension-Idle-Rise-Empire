@@ -63,6 +63,7 @@ namespace Landlord.PlayMode.Tests
             run.Properties[0].Count = 12;
             run.Properties[1].Count = 8;
             run.Properties[2].Count = 3;
+            run.Groups[0].AutomationStage = 1; // bouncer in Slums: shows the group strip with the next step
             new Landlord.Core.Simulation(_root.Balance).Advance(_root.State, 400);
             _root.Knock();
             _root.View.Refresh();

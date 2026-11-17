@@ -13,6 +13,11 @@ namespace Landlord.Core.State
         /// <summary>Seconds accumulated toward the next rent tick.</summary>
         public double TickProgress { get; set; }
 
+        /// <summary>
+        /// Automation ladder carry, 0..1: accumulates the step's share per tick; each whole unit sends a tick to Cash.
+        /// </summary>
+        public double AutomationCarry { get; set; }
+
         /// <summary>Highest Count ever reached this run (unlock and Silhouette rules, analytics).</summary>
         public int PeakCount { get; set; }
 

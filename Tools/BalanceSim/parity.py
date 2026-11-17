@@ -5,9 +5,12 @@ Python engine with only the systems that already exist in Landlord.Core switched
 milestones to parity/<name>.csv. The C# test ParityTests compares its own run with that file (±5%).
 
 Systems ON : rent ticks + storages (MaxTicks), knock (rent/stash, persistence, fatigue, hand upgrades),
-             tax 50% at collection, maintenance (idle types pay nothing), overdraft interest,
-             buying with the greedy bot (types, tier upgrades, hand upgrades).
-Systems OFF: confiscation, automation ladder, tax staff, wallet, ads/boosts, donation.
+             tax at collection, maintenance (idle types pay nothing), overdraft interest,
+             automation ladder (D-045/D-047), group tax staff,
+             buying with the greedy bot (types, tiers, hand upgrades, ladder steps, staff).
+Systems OFF: confiscation, wallet, ads/boosts, donation.
+Known model difference: Python keeps fractional ticks in automated storages, C# whole ticks with a carry
+(D-047 "1 of 2 / 3 of 4 / 9 of 10"); the totals agree, the timing of single ticks differs slightly.
 Grow this list together with the C# core and regenerate:  python parity.py
 
 Usage: python parity.py [--hours 3]
@@ -20,15 +23,12 @@ from balance_config import P
 
 import sim
 
-CORE = dict(
-    MANAGER_SCOPE="none",    # automation ladder S2-4
-)
+CORE = dict()               # every P value as in the tuned preset
 
 
 def run_core(hours, knock_rate=2.0):
     bc.apply_preset("tuned")
     P.update(CORE)
-    sim.Run.staff_unlocked = lambda self, g, k: False   # tax staff S2-6
 
     meta = sim.Meta()
     bot = sim.Bot(tap_interval=0, ads_per_day=0, knock_rate=knock_rate, knock_weight=1.0)
