@@ -53,8 +53,8 @@ S0  каркас ──► S1 ядро «деньги текут» ──► S2 
 
 | ID | Задача | Где (Assets/_Project/Scripts/…) | Тесты / критерий |
 |---|---|---|---|
-| [ ] S1-1 | **Модель данных**: `GameState`, `RunState`, `MetaState`, `PropertyState` (Count, Storage, Ticks, TickProgress, TiersBought), `KnockState` | `Core/State` | Создание нового забега: 1 коробка, Cash = старт из конфига |
-| [ ] S1-2 | **Конфиг**: `BalanceData`, `PropertyDef`, `TierDef`, `KnockUpgradeDef`, `EconomyDef` (MaxTicks, MaintRate, r0, rMax…) | `Core/Config` | Валидация: 18 типов, периоды > 0, цены растут |
+| [x] S1-1 | **Модель данных**: `GameState`, `RunState`, `MetaState`, `PropertyState` (Count, Storage, Ticks, TickProgress, TiersBought), `KnockState` | `Core/State` | Создание нового забега: 1 коробка, Cash = старт из конфига |
+| [x] S1-2 | **Конфиг**: `BalanceData`, `PropertyDef`, `TierDef`, `KnockUpgradeDef`, `EconomyDef` (MaxTicks, MaintRate, r0, rMax…); пресеты `tuned`/`docs` в `BalancePresets` (порт `balance_config.py`) | `Core/Config` | Валидация: 18 типов, периоды > 0, цены растут |
 | [ ] S1-3 | `BalanceConfig` (ScriptableObject) + `BalanceImporter` (CSV → asset), меню **Landlord ▸ Balance ▸ Import** | `Bootstrap/` (SO), `Editor/` | Импорт `tuned` = числа из 04 §1 |
 | [ ] S1-4 | **Формулы**: `Cost(n)`, `Cost(n,k)`, `MaxAffordable`, `SellPrice` 75/50% | `Core/Config/Formulas.cs` | Таблица эталонов из Python (`sim.py`) |
 | [ ] S1-5 | **IncomeSystem + StorageSystem**: Gross/s, тики с аккумулятором, касса до MaxTicks, простой при 100/100 (02 §2.1) | `Core/Systems` | Любой `dt` (0.2 с и 3600 с) даёт одинаковый итог; простой останавливает тики |
