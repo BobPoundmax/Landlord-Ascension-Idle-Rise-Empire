@@ -5,8 +5,9 @@ Python engine with only the systems that already exist in Landlord.Core switched
 milestones to parity/<name>.csv. The C# test ParityTests compares its own run with that file (±5%).
 
 Systems ON : rent ticks + storages (MaxTicks), knock (rent/stash, persistence, fatigue, hand upgrades),
-             tax 50% at collection, buying with the greedy bot (types, tier upgrades, hand upgrades).
-Systems OFF: maintenance, debt, automation ladder, tax staff, wallet, ads/boosts, donation.
+             tax 50% at collection, maintenance (idle types pay nothing), overdraft interest,
+             buying with the greedy bot (types, tier upgrades, hand upgrades).
+Systems OFF: confiscation, automation ladder, tax staff, wallet, ads/boosts, donation.
 Grow this list together with the C# core and regenerate:  python parity.py
 
 Usage: python parity.py [--hours 3]
@@ -20,7 +21,6 @@ from balance_config import P
 import sim
 
 CORE = dict(
-    MAINT_RATE=0.0,          # S2-1 not in C# yet
     MANAGER_SCOPE="none",    # automation ladder S2-4
 )
 

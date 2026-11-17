@@ -19,12 +19,13 @@ namespace Landlord.Core
     ///
     /// System order inside one step (fixed, keep this list in sync with the code):
     ///   1. Clock          RunState.Clock += dt
-    ///   2. Storage        rent ticks into storages / automation shares to Cash (StorageSystem; ladder in S2-4)
-    ///   3. Expenses       maintenance from Cash (S2-1)
-    ///   4. Debt           overdraft interest (S2-3)
+    ///   2. Expenses       maintenance from Cash for types working at the start of the step (ExpenseSystem)
+    ///   3. Storage        rent ticks into storages / automation shares to Cash (StorageSystem; ladder in S2-4)
+    ///   4. Debt           overdraft interest on what is left negative (DebtSystem)
     ///   5. Confiscation   grace timer and forced sales (S3-6)
     ///   6. Boosts         expire temporary boosts (S3-8)
-    /// Income is computed at the start of the step, so a step never sees half-applied effects.
+    /// Expenses come before Storage so that a type which fills its storage during this step still pays
+    /// for the step, exactly like Tools/BalanceSim (parity).
     /// </summary>
     public sealed class Simulation
     {
@@ -41,7 +42,9 @@ namespace Landlord.Core
             if (!(dt > 0) || double.IsInfinity(dt)) return;
 
             state.Run.Clock += dt;
+            ExpenseSystem.Advance(Balance, state, dt);
             StorageSystem.Advance(Balance, state, dt);
+            DebtSystem.Advance(Balance, state, dt, mode);
         }
 
         /// <summary>Advances a long interval in chunks (offline catch-up, simulator). The last chunk may be shorter.</summary>

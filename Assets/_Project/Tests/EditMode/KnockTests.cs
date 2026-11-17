@@ -265,7 +265,7 @@ namespace Landlord.Core.Tests
         public void Rent_FullStorageAtTwoTapsPerSecond_TakesAboutThirtyKnocks()
         {
             // 02 §2.2: a full storage (100 ticks) is collected in roughly 29-31 knocks.
-            new Simulation(_balance).Advance(_state, 1000); // box fills to 100 ticks
+            StorageSystem.Advance(_balance, _state, 1000); // box fills to 100 ticks (no upkeep: Cash stays 0)
             Assert.AreEqual(100, _state.Run.Properties[_box].Ticks);
             var stored = _state.Run.Properties[_box].Storage;
 

@@ -19,7 +19,6 @@ namespace Landlord.EditorTools
 
         private int _scenario;
         private float _hours = 3;
-        private bool _coreParity = true;
         private SimReport _report;
         private Vector2 _scroll;
         private double _elapsedMs;
@@ -32,8 +31,6 @@ namespace Landlord.EditorTools
             EditorGUILayout.LabelField("C# balance simulator (tuned preset)", EditorStyles.boldLabel);
             _scenario = EditorGUILayout.Popup("Scenario", _scenario, ScenarioNames);
             _hours = EditorGUILayout.FloatField("Game hours", Mathf.Max(0.1f, _hours));
-            _coreParity = EditorGUILayout.Toggle(new GUIContent("Core parity mode",
-                "Maintenance off, like Tools/BalanceSim/parity.py, until expenses (S2-1) exist in C#"), _coreParity);
 
             if (GUILayout.Button("Run", GUILayout.Height(28))) Run();
 
@@ -58,7 +55,6 @@ namespace Landlord.EditorTools
         private void Run()
         {
             var balance = BalancePresets.Tuned();
-            if (_coreParity) balance.Economy.MaintenanceRate = 0;
             var scenario = SimScenario.All()[_scenario];
             var watch = System.Diagnostics.Stopwatch.StartNew();
             _report = SimRunner.Run(balance, scenario, _hours * 3600.0);

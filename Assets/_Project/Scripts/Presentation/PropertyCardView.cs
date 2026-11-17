@@ -82,8 +82,9 @@ namespace Landlord.UI
 
             var gross = IncomeSystem.GrossOfType(balance, state, _type);
             var tax = TaxSystem.TaxRateOfType(balance, state, _type);
+            var upkeep = ExpenseSystem.MaintenanceOfType(balance, state.Run, _type);
             _rent.Set(p.Count > 0
-                ? $"{NumberFormatter.FormatRate(gross)} · tax {tax * 100:0}% · every {def.TickPeriod:0}s"
+                ? $"{NumberFormatter.FormatRate(gross)} · tax {tax * 100:0}% · upkeep -{NumberFormatter.Format(upkeep)}/s"
                 : $"Rent {NumberFormatter.FormatRate(def.BaseRent)} per unit");
 
             if (p.Count > 0)
@@ -91,7 +92,7 @@ namespace Landlord.UI
                 var idle = p.Ticks >= maxTicks;
                 _storage.Set(idle
                     ? $"<color=#F27366>FULL {p.Ticks}/{maxTicks} · {NumberFormatter.Format(p.Storage)} — tenants pay the neighbor!</color>"
-                    : $"Storage {p.Ticks}/{maxTicks} · {NumberFormatter.Format(p.Storage)}");
+                    : $"Storage {p.Ticks}/{maxTicks} · {NumberFormatter.Format(p.Storage)} · tick {def.TickPeriod:0}s");
                 _storageFill.fillAmount = (float)p.Ticks / maxTicks;
                 _storageFill.color = idle ? UiFactory.Bad : UiFactory.Accent;
             }

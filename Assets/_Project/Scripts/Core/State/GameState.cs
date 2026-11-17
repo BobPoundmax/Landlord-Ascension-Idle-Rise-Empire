@@ -35,6 +35,11 @@ namespace Landlord.Core.State
         /// <summary>Peak gross/s of the previous run: basis of "Inheritance" start cash (03 §4.3).</summary>
         public double PeakGrossLastRun { get; set; }
 
+        /// <summary>Ad tax-relief streak in days (05 §2.1); survives donations. Grown by the ad service (Beta).</summary>
+        public int AdStreakDays { get; set; }
+        /// <summary>Permanent tax cut from a bought tax bundle S/M/L (05 §3), in rate points.</summary>
+        public double TaxBundleCut { get; set; }
+
         public MetaState Clone() => (MetaState)MemberwiseClone();
     }
 

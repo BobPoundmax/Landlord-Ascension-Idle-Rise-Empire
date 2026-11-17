@@ -183,8 +183,20 @@ namespace Landlord.UI
             var afterTax = 0.0;
             for (var i = 0; i < balance.PropertyCount; i++)
                 afterTax += IncomeSystem.GrossOfType(balance, state, i) * (1 - TaxSystem.TaxRateOfType(balance, state, i));
-            _income.Set($"Gross {NumberFormatter.FormatRate(gross)}   ·   after tax {NumberFormatter.FormatRate(afterTax)}");
-            _stored.Set($"Waiting in storages: {NumberFormatter.Format(StorageSystem.TotalStored(run))} — knock to collect");
+            var maintenance = ExpenseSystem.MaintenancePerSecond(balance, run);
+            var net = afterTax - maintenance;
+            _income.Set($"Gross {NumberFormatter.FormatRate(gross)} · after tax {NumberFormatter.FormatRate(afterTax)} · upkeep -{NumberFormatter.Format(maintenance)}/s · " +
+                        (net >= 0 ? $"<color=#73D973>net {NumberFormatter.FormatRate(net)}</color>" : $"<color=#F27366>net {NumberFormatter.FormatRate(net)}</color>"));
+
+            if (run.Cash < 0)
+            {
+                var rate = DebtSystem.RatePerMinute(balance, state) * 100;
+                _stored.Set($"<color=#F27366>DEBT {NumberFormatter.Format(run.Debt)} = {DebtSystem.DebtInHours(balance, state).ToString("0.0", CultureInfo.InvariantCulture)} h of income · interest {rate.ToString("0.00", CultureInfo.InvariantCulture)}%/min</color>");
+            }
+            else
+            {
+                _stored.Set($"Waiting in storages: {NumberFormatter.Format(StorageSystem.TotalStored(run))} — knock to collect");
+            }
 
             RefreshDoor();
             RefreshCards();

@@ -4,6 +4,8 @@ Economy.MaxTicks,100
 Economy.MaintenanceRate,0.12
 Economy.TaxStart,0.5
 Economy.TaxFloor,0.05
+Economy.SourceTaxCutMax,0.15
+Economy.AdStreakCutPerDay,0.01
 Economy.StartCash,0
 Economy.ManualSaleShare,0.75
 Economy.ForcedSaleShare,0.5

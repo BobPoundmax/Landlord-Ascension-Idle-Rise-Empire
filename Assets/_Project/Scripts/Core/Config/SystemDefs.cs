@@ -11,6 +11,10 @@ namespace Landlord.Core.Config
         public double MaintenanceRate { get; set; } = 0.12;
         public double TaxStart { get; set; } = 0.50;
         public double TaxFloor { get; set; } = 0.05;
+        /// <summary>Cap of each tax-cut source: tree, ads/bundle, group staff (02 §4).</summary>
+        public double SourceTaxCutMax { get; set; } = 0.15;
+        /// <summary>Ad streak: tax cut per streak day (05 §2.1).</summary>
+        public double AdStreakCutPerDay { get; set; } = 0.01;
         public double StartCash { get; set; }
         public double ManualSaleShare { get; set; } = 0.75;
         public double ForcedSaleShare { get; set; } = 0.50;

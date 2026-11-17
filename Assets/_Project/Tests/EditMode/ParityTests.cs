@@ -37,7 +37,6 @@ namespace Landlord.Core.Tests
         private static SimReport RunCore()
         {
             var balance = BalancePresets.Tuned();
-            balance.Economy.MaintenanceRate = 0; // parity.py CORE: maintenance is not in C# yet (S2-1)
             return SimRunner.Run(balance, SimScenario.Active(), Hours * 3600);
         }
 
@@ -72,10 +71,10 @@ namespace Landlord.Core.Tests
         }
 
         [Test]
-        public void Active_ReachesType7InThreeHours()
+        public void Active_ReachesType6InThreeHours()
         {
             var report = RunCore();
-            Assert.IsTrue(report.TryGet("type_7", out _), "the bot should open the Hostel within 3 h of active play");
+            Assert.IsTrue(report.TryGet("type_6", out _), "the bot should open the Townhouse within 3 h of active play (core only: no automation, wallet or ads yet)");
         }
 
         [Test]
