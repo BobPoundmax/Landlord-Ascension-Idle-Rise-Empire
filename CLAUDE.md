@@ -33,3 +33,4 @@ The user communicates in Russian; design docs are in Russian, code and identifie
 - PlayMode tests (+ renders `Logs/ui_v0.png`): same command with `-testPlatform PlayMode -testResults Logs/playmode.xml`
 - Re-apply project settings: `"$UNITY" -batchmode -quit -projectPath . -executeMethod Landlord.EditorTools.ProjectSetup.Configure -logFile Logs/setup.log`
 - Balance sim: `python Tools/BalanceSim/sim.py --preset tuned --days 42`
+- C# parity reference: `cd Tools/BalanceSim && python parity.py` → `parity/core_active.csv` (regenerate when a system lands in both sims; `ParityTests` must stay within 5%). C# sim UI: Landlord ▸ Balance ▸ Simulator.

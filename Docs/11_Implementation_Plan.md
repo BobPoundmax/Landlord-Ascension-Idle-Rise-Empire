@@ -64,7 +64,7 @@ S0  каркас ──► S1 ядро «деньги текут» ──► S2 
 | [ ] S1-9 | `ITimeService` (реальное/фейковое время) — нужен стуку (интервалы тапов) и оффлайну | `Services/` | Mock для тестов |
 | [x] S1-10 | `NumberFormatter`: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc… + кэш строк | `Core/Formatting` | 999 → «999», 1500 → «1.50K», 1e21 → «1.00Sx» |
 | [x] S1-11 | **UI v0** (серый, собирается из кода; скриншот — `Docs/Screenshots/ui_v0.png`): верх — Cash, Gross/Net в секунду; центр — дверь-кнопка; низ — список карточек (цена, кол-во, касса ×N/100, кнопки ×1/×10/×Max) | `Presentation/` | PlayMode-тест `GameScreenPlayTests` (сцена грузится, стук и покупка, скриншот); UI ходит в состояние только через `IGameSession` |
-| [ ] S1-12 | **C#-симулятор v1**: бот из `sim.py` (жадный ROI, стук по расписанию), сценарии ACTIVE/B/C, CSV-вывод; EditorWindow **Landlord ▸ Balance Simulator** | `Core/Sim/` + `Editor/` | Вехи 02 §8.2 совпадают с Python в пределах **±5%** |
+| [x] S1-12 | **C#-симулятор v1** (ядро-паритет: `Tools/BalanceSim/parity.py` → `parity/core_active.csv`, тест `ParityTests`; на 3 ч ACTIVE расхождение 0.5–4.5%): бот из `sim.py` (жадный ROI, стук по расписанию), сценарии ACTIVE/B/C, CSV-вывод; EditorWindow **Landlord ▸ Balance Simulator** | `Core/Sim/` + `Editor/` | Вехи 02 §8.2 совпадают с Python в пределах **±5%** |
 
 **Exit S1:** цикл «стучу → покупаю → кассы копятся → стуком собираю» играется в редакторе; C#-симулятор сходится с Python.
 
@@ -78,7 +78,7 @@ S0  каркас ──► S1 ядро «деньги текут» ──► S2 
 | [ ] S2-2 | **TaxSystem**: налог группы при сборе, `max(5%, 50% − сокращения)` (02 §4); `ModifierAggregator` v0 | `Core/Systems`, `Core/Modifiers` | Налог никогда не уводит в минус; стук-заначка без налога |
 | [ ] S2-3 | **DebtSystem**: проценты раз в минуту, прогрессивная ставка `clamp(r0·(1+Debt/H), r0, rMax)`, сбор при Cash < 0 гасит долг (02 §5.1) | `Core/Systems` | Долг 1 H → 0.4%/мин; 5 H → 1.2%/мин |
 | [ ] S2-4 | **Лестница автосбора** на группу (D-045/047): 4 ступени 50/75/90/100%, цена = ¼ тира, открытие по 10/25/50/100 зданий | `Core/Systems/AutomationSystem.cs`, `Commands` | Доля уходит в Cash за вычетом налога, остаток в кассе |
-| [ ] S2-5 | **Тир-апгрейды** 1/10/25/…/1000 (×2), остаются после продажи (D-027) | `Core/Systems`, `Commands` | TierMult = 2^bought |
+| [ ] S2-5 | **Тир-апгрейды** (команда `BuyTierCommand` уже есть — нужна симулятору; осталось UI) 1/10/25/…/1000 (×2), остаются после продажи (D-027) | `Core/Systems`, `Commands` | TierMult = 2^bought |
 | [ ] S2-6 | **Налоговый персонал групп** (04 §3.1) | `Core/Systems` | −2/−3/−4/−6% только своей группе |
 | [ ] S2-7 | **Сейв**: `SaveData` DTO ≠ runtime-state, `SaveMapper`, Newtonsoft JSON + GZip, `SaveVersion` + `IMigration`, атомарная запись tmp → `File.Replace` → `.bak` (08 §3) | `Services/Save` | Round-trip без потерь; битый файл → загрузка `.bak` |
 | [ ] S2-8 | Автосейв каждые 30 с + `OnApplicationPause`/`Focus`; экспорт/импорт Base64 (отладочный) | `Bootstrap/GameRoot` | Убить процесс → прогресс не потерян (≤ 30 с) |
