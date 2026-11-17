@@ -1,0 +1,5 @@
+id,unlock_buildings,share,cost_mult
+bouncer,10,0.5,50
+collector,25,0.75,500
+agent,50,0.9,50000
+manager,100,1,5000000

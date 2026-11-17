@@ -41,7 +41,7 @@ S0  каркас ──► S1 ядро «деньги текут» ──► S2 
 - [x] **S0-2** `ProjectSetup`: Player/Android-настройки, сцена `Bootstrap` в Build Settings.
 - [x] **S0-3** Smoke-тест EditMode (`FixedStepClockTests`) проходит в batchmode.
 - [ ] **S0-4** Пустой APK на телефон: File ▸ Build Profiles ▸ Android ▸ Build And Run. Проверить запуск, портрет, 60 FPS. Записать модель телефона в 01 §4.
-- [ ] **S0-5** Google Sheet баланса из `Tools/BalanceSim/balance_config.py` (пресет `tuned`): листы `Properties`, `Tiers`, `Automation`, `TaxStaff`, `KnockUpgrades`, `Wallet`, `Economy`. Экспорт CSV в `Assets/_Project/Config/Csv/`.
+- [ ] **S0-5** (CSV уже есть: `Assets/_Project/Config/Csv/`, 8 листов — загрузить их в Google Sheet как вкладки) Google Sheet баланса из `Tools/BalanceSim/balance_config.py` (пресет `tuned`): листы `Properties`, `Tiers`, `Automation`, `TaxStaff`, `KnockUpgrades`, `Wallet`, `Economy`. Экспорт CSV в `Assets/_Project/Config/Csv/`.
 - [ ] **S0-6** Приватный GitHub-репозиторий, ветка `main` защищена, работа через PR.
 - [ ] **S0-7** (Should) 3–5 тестов AI-стиля арта → `Docs/art_style.md` (Q-10).
 
@@ -55,13 +55,13 @@ S0  каркас ──► S1 ядро «деньги текут» ──► S2 
 |---|---|---|---|
 | [x] S1-1 | **Модель данных**: `GameState`, `RunState`, `MetaState`, `PropertyState` (Count, Storage, Ticks, TickProgress, TiersBought), `KnockState` | `Core/State` | Создание нового забега: 1 коробка, Cash = старт из конфига |
 | [x] S1-2 | **Конфиг**: `BalanceData`, `PropertyDef`, `TierDef`, `KnockUpgradeDef`, `EconomyDef` (MaxTicks, MaintRate, r0, rMax…); пресеты `tuned`/`docs` в `BalancePresets` (порт `balance_config.py`) | `Core/Config` | Валидация: 18 типов, периоды > 0, цены растут |
-| [ ] S1-3 | `BalanceConfig` (ScriptableObject) + `BalanceImporter` (CSV → asset), меню **Landlord ▸ Balance ▸ Import** | `Bootstrap/` (SO), `Editor/` | Импорт `tuned` = числа из 04 §1 |
+| [x] S1-3 | `BalanceConfig` (ScriptableObject) + `BalanceImporter` (CSV → asset), меню **Landlord ▸ Balance ▸ Import CSV** / **Export Tuned Preset to CSV**; парсер `BalanceCsv` в Core; asset подключён к `GameRoot` | `Bootstrap/` (SO), `Editor/` | Импорт `tuned` = числа из 04 §1 |
 | [x] S1-4 | **Формулы**: `Cost(n)`, `Cost(n,k)`, `MaxAffordable`, `SellPrice` 75/50% | `Core/Config/Formulas.cs` | Таблица эталонов из Python (`sim.py`); + цена тира и ступени автосбора |
 | [x] S1-5 | **IncomeSystem + StorageSystem**: Gross/s, тики с аккумулятором, касса до MaxTicks, простой при 100/100 (02 §2.1); множитель Статуса; бусты = ×1 до S3-8, доли автосбора — в S2-4 | `Core/Systems` | Любой `dt` (0.2 с и 3600 с) даёт одинаковый итог; простой останавливает тики |
 | [x] S1-6 | `Simulation.Advance(state, dt, SimMode)` — порядок систем фиксирован и задокументирован | `Core/Simulation.cs` | Детерминизм: 2 прогона = одинаковый state |
 | [x] S1-7 | **Команды**: `BuyPropertyCommand` (×1/×10/×Max, превью для кнопок); `KnockCommand` перенесён в S1-8 вместе со стуком | `Core/Commands` | Нельзя купить без денег; ×Max = `MaxAffordable` |
 | [x] S1-8 | **Стук** (02 §2.2, D-036/041/042/046): фазы «аренда / заначка», выбор кассы, настойчивость +0.2 до ×5, сброс через 1 с, усталость 30, отдых 15 с, 10 апгрейдов руки + `KnockCommand`, `BuyKnockUpgradeCommand`, `TaxSystem` v0 (налог группы с персоналом), `Treasury` | `Core/Systems/KnockSystem.cs` | Сценарии из 02 §2.2: полная касса = 31 стук; усталость на 30 с; стук во время отдыха перезапускает таймер |
-| [ ] S1-9 | `ITimeService` (реальное/фейковое время) — нужен стуку (интервалы тапов) и оффлайну | `Services/` | Mock для тестов |
+| [x] S1-9 | `ITimeService` (`UnityTimeService` / `MockTimeService`) + `OfflineTime.SecondsSince` (перевод часов назад → 0, кап 7 суток) | `Services/` | Mock для тестов |
 | [x] S1-10 | `NumberFormatter`: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc… + кэш строк | `Core/Formatting` | 999 → «999», 1500 → «1.50K», 1e21 → «1.00Sx» |
 | [x] S1-11 | **UI v0** (серый, собирается из кода; скриншот — `Docs/Screenshots/ui_v0.png`): верх — Cash, Gross/Net в секунду; центр — дверь-кнопка; низ — список карточек (цена, кол-во, касса ×N/100, кнопки ×1/×10/×Max) | `Presentation/` | PlayMode-тест `GameScreenPlayTests` (сцена грузится, стук и покупка, скриншот); UI ходит в состояние только через `IGameSession` |
 | [x] S1-12 | **C#-симулятор v1** (ядро-паритет: `Tools/BalanceSim/parity.py` → `parity/core_active.csv`, тест `ParityTests`; на 3 ч ACTIVE расхождение 0.5–4.5%): бот из `sim.py` (жадный ROI, стук по расписанию), сценарии ACTIVE/B/C, CSV-вывод; EditorWindow **Landlord ▸ Balance Simulator** | `Core/Sim/` + `Editor/` | Вехи 02 §8.2 совпадают с Python в пределах **±5%** |

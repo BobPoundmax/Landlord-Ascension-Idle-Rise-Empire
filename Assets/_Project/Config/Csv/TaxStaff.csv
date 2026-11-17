@@ -1,0 +1,5 @@
+id,tax_cut,cost_seconds_of_gross,unlock_rule,unlock_value
+student_accountant,0.02,600,GroupAutomated,0
+tax_consultant,0.03,3600,GroupBuildings,50
+optimization_lawyer,0.04,21600,AllTypesOwned,0
+inside_man,0.06,86400,GroupBuildings,250

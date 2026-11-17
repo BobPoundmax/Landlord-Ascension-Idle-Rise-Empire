@@ -1,0 +1,19 @@
+id,name,base_cost,base_rent,tick_period,group
+box,Cardboard Box,15,0.1,10,slums
+garage,Garage,100,1,30,slums
+room,Shared Room,1100,6.1111111111111107,15,slums
+micro,Micro-studio,12000,37.037037037037038,40,bedroom
+flat,Panel Flat,130000,222.90809327846364,20,bedroom
+townhouse,Townhouse,1400000,1333.638164913885,60,bedroom
+hostel,Hostel,20000000,10584.429880268928,12,commerce
+office,Office Center,330000000,97023.940569131839,90,commerce
+mall,Shopping Mall,5100000000,833033.83316931373,25,commerce
+block,Residential Block,75000000000,6805831.97033753,45,metropolis
+tower,Skyscraper,1000000000000,50413570.15064837,120,metropolis
+resort,Resort Island,14000000000000,392105545.61615396,30,metropolis
+city,Private City,170000000000000,2645156458.5216742,75,power
+country,Country,2.1E+15,18153034519.266384,18,power
+continent,Continent,2.6E+16,124862142196.01219,100,power
+planet,Planet,3.1E+17,827078292324.01233,35,space
+starsystem,Star System,7.1E+19,105237560492840.27,80,space
+galaxy,Galaxy,1.2E+22,9881461079139932,60,space

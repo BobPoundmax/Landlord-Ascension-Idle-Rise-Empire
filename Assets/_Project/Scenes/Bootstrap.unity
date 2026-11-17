@@ -148,6 +148,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a0136bda266df04d97f4e3ab416751b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Landlord.Bootstrap::Landlord.Bootstrap.GameRoot
+  _balanceConfig: {fileID: 11400000, guid: 2cebaca18c87f954485e77a1d140585f, type: 2}
+  _createUi: 1
 --- !u!4 &1168915430
 Transform:
   m_ObjectHideFlags: 0

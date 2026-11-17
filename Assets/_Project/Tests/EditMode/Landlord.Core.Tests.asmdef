@@ -1,7 +1,7 @@
 {
     "name": "Landlord.Core.Tests",
     "rootNamespace": "Landlord.Core.Tests",
-    "references": ["Landlord.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Landlord.Core", "Landlord.Services", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fffa5d2f923da64a8dc605465bd5459, type: 3}
+  m_Name: BalanceConfig
+  m_EditorClassIdentifier: Landlord.Bootstrap::Landlord.Bootstrap.BalanceConfig
+  _sheets:
+  - {fileID: 4900000, guid: ad3e2d080e6e03e47b29b1b65ebf4f34, type: 3}
+  - {fileID: 4900000, guid: 1a053f797a8003b4d9c30086b5a6c032, type: 3}
+  - {fileID: 4900000, guid: e8c5205898689a944bcb620afaf03cb6, type: 3}
+  - {fileID: 4900000, guid: 748190514cffb784a94b88b8b818f54e, type: 3}
+  - {fileID: 4900000, guid: b01780abd936fa041ba1a058f6080872, type: 3}
+  - {fileID: 4900000, guid: 8488f83da7f05834e818284322d68273, type: 3}
+  - {fileID: 4900000, guid: 41f3767b0b655f3498838bc8ced3672d, type: 3}
+  - {fileID: 4900000, guid: a670d7f07efbd28468f8ef247cf10f3b, type: 3}

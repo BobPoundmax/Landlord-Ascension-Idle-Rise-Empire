@@ -1,0 +1,11 @@
+id,cost,kind,value
+knuckles,100,BaseMultiplier,2
+fingerless_glove,500,BaseMultiplier,2
+signet_rings,25000,BaseMultiplier,2
+hammer,50000,GrossPercent,0.01
+lion_knocker,5000000,GrossPercent,0.01
+golden_lion,500000000,GrossPercent,0.01
+battering_ram,50000000000,GrossPercent,0.01
+collector_squad,5000000000000,GrossPercent,0.01
+orbital_knock,5E+17,GrossPercent,0.01
+knock_through_space,5E+22,GrossPercent,0.01
