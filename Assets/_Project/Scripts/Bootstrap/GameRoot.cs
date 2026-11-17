@@ -1,5 +1,7 @@
 using System;
 using Landlord.Core;
+using Landlord.Core.Commands;
+using Landlord.Core.Systems;
 using Landlord.Core.Config;
 using Landlord.Core.State;
 using Landlord.Core.Timing;
@@ -37,6 +39,12 @@ namespace Landlord.Bootstrap
             State = GameStateFactory.NewGame(Balance, DateTime.UtcNow.Ticks);
             _clock = new FixedStepClock();
         }
+
+        /// <summary>Run time with sub-step precision: knock intervals (0.5 s) are finer than the 0.2 s logic step.</summary>
+        public double Now => State.Run.Clock + _clock.Pending;
+
+        /// <summary>Door tap from the UI.</summary>
+        public KnockResult Knock() => KnockCommand.Execute(Balance, State, Now);
 
         private void Update()
         {
