@@ -47,6 +47,7 @@
 | 08 | [08_Tech_Unity.md](08_Tech_Unity.md) | Архитектура, сохранения, оффлайн, Ads/IAP, аналитика, инструменты баланса |
 | 09 | [09_Proposals.md](09_Proposals.md) | Предложения по улучшению механик, названия, идеи для TikTok |
 | 10 | [10_Decisions_OpenQuestions.md](10_Decisions_OpenQuestions.md) | Журнал решений и открытые вопросы |
+| 11 | [11_Implementation_Plan.md](11_Implementation_Plan.md) | Инженерный план: задачи по спринтам, классы, тесты, критерии готовности |
 | — | [../Tools/BalanceSim](../Tools/BalanceSim/README.md) | Симулятор баланса (Python), отчёты в `out/` |
 
 ## 4. Условные обозначения

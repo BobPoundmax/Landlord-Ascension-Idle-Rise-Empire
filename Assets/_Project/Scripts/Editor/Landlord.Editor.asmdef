@@ -1,0 +1,14 @@
+{
+    "name": "Landlord.Editor",
+    "rootNamespace": "Landlord.EditorTools",
+    "references": ["Landlord.Core", "Landlord.Bootstrap"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

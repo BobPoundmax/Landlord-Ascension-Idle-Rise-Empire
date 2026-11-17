@@ -1,0 +1,14 @@
+{
+    "name": "Landlord.Bootstrap",
+    "rootNamespace": "Landlord.Bootstrap",
+    "references": ["Landlord.Core", "Landlord.Services", "Landlord.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
