@@ -1,3 +1,7 @@
+using System;
+using Landlord.Core;
+using Landlord.Core.Config;
+using Landlord.Core.State;
 using Landlord.Core.Timing;
 using UnityEngine;
 
@@ -14,11 +18,23 @@ namespace Landlord.Bootstrap
 
         private FixedStepClock _clock;
 
-        public long TotalSteps { get; private set; }
+        public BalanceData Balance { get; private set; }
+        public Simulation Simulation { get; private set; }
+        public GameState State { get; private set; }
 
         private void Awake()
         {
             Application.targetFrameRate = ActiveFrameRate;
+
+            // Until BalanceConfig assets exist (S1-3) the built-in "tuned" preset is the balance source.
+            Balance = BalancePresets.Tuned();
+            var errors = Balance.Validate();
+            if (errors.Count > 0)
+                Debug.LogError("[GameRoot] Balance data is invalid:\n" + string.Join("\n", errors));
+
+            Simulation = new Simulation(Balance);
+            // Loading saves comes with S2-7; every launch is a new game for now.
+            State = GameStateFactory.NewGame(Balance, DateTime.UtcNow.Ticks);
             _clock = new FixedStepClock();
         }
 
@@ -26,10 +42,7 @@ namespace Landlord.Bootstrap
         {
             var steps = _clock.Accumulate(Time.unscaledDeltaTime);
             for (var i = 0; i < steps; i++)
-            {
-                // Simulation.Advance(state, _clock.StepSeconds) goes here in Sprint 1.
-                TotalSteps++;
-            }
+                Simulation.Advance(State, _clock.StepSeconds);
         }
     }
 }

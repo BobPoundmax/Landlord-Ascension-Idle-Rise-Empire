@@ -58,8 +58,8 @@ S0  каркас ──► S1 ядро «деньги текут» ──► S2 
 | [ ] S1-3 | `BalanceConfig` (ScriptableObject) + `BalanceImporter` (CSV → asset), меню **Landlord ▸ Balance ▸ Import** | `Bootstrap/` (SO), `Editor/` | Импорт `tuned` = числа из 04 §1 |
 | [x] S1-4 | **Формулы**: `Cost(n)`, `Cost(n,k)`, `MaxAffordable`, `SellPrice` 75/50% | `Core/Config/Formulas.cs` | Таблица эталонов из Python (`sim.py`); + цена тира и ступени автосбора |
 | [x] S1-5 | **IncomeSystem + StorageSystem**: Gross/s, тики с аккумулятором, касса до MaxTicks, простой при 100/100 (02 §2.1); множитель Статуса; бусты = ×1 до S3-8, доли автосбора — в S2-4 | `Core/Systems` | Любой `dt` (0.2 с и 3600 с) даёт одинаковый итог; простой останавливает тики |
-| [ ] S1-6 | `Simulation.Advance(state, dt, SimMode)` — порядок систем фиксирован и задокументирован | `Core/Simulation.cs` | Детерминизм: 2 прогона = одинаковый state |
-| [ ] S1-7 | **Команды**: `BuyCommand` (×1/×10/×Max), `KnockCommand` | `Core/Commands` | Нельзя купить без денег; ×Max = `MaxAffordable` |
+| [x] S1-6 | `Simulation.Advance(state, dt, SimMode)` — порядок систем фиксирован и задокументирован | `Core/Simulation.cs` | Детерминизм: 2 прогона = одинаковый state |
+| [x] S1-7 | **Команды**: `BuyPropertyCommand` (×1/×10/×Max, превью для кнопок); `KnockCommand` перенесён в S1-8 вместе со стуком | `Core/Commands` | Нельзя купить без денег; ×Max = `MaxAffordable` |
 | [ ] S1-8 | **Стук** (02 §2.2, D-036/041/042/046): фазы «аренда / заначка», выбор кассы, настойчивость +0.2 до ×5, сброс через 1 с, усталость 30, отдых 15 с, 10 апгрейдов руки | `Core/Systems/KnockSystem.cs` | Сценарии из 02 §2.2: полная касса ≈ 29 стуков; усталость на 30 с; стук во время отдыха перезапускает таймер |
 | [ ] S1-9 | `ITimeService` (реальное/фейковое время) — нужен стуку (интервалы тапов) и оффлайну | `Services/` | Mock для тестов |
 | [ ] S1-10 | `NumberFormatter`: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc… + кэш строк | `Core/Formatting` | 999 → «999», 1500 → «1.50K», 1e21 → «1.00Sx» |
