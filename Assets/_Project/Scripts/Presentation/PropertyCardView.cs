@@ -1,4 +1,5 @@
 using Landlord.Core.Commands;
+using Landlord.Core.Config;
 using Landlord.Core.Formatting;
 using Landlord.Core.Systems;
 using TMPro;
@@ -7,10 +8,12 @@ using UnityEngine.UI;
 
 namespace Landlord.UI
 {
-    /// <summary>One property card: name, count, storage, rent, buy buttons x1 / x10 / xMax (S1-11).</summary>
+    /// <summary>
+    /// One property card: name, count, storage, rent, buy ×1/×10/×Max and next tier upgrade (S1-11, S2-5).
+    /// </summary>
     public sealed class PropertyCardView
     {
-        public const float Height = 190;
+        public const float Height = 220;
 
         private readonly IGameSession _session;
         private readonly int _type;
@@ -22,9 +25,11 @@ namespace Landlord.UI
         private readonly Button _buyOne;
         private readonly Button _buyTen;
         private readonly Button _buyMax;
+        private readonly Button _tier;
         private readonly CachedLabel _buyOneLabel;
         private readonly CachedLabel _buyTenLabel;
         private readonly CachedLabel _buyMaxLabel;
+        private readonly CachedLabel _tierLabel;
 
         public PropertyCardView(IGameSession session, int type, Transform parent)
         {
@@ -49,16 +54,19 @@ namespace Landlord.UI
             barBack.rectTransform.Place(0, 0, 1, 0.08f);
             _storageFill = UiFactory.FillBar("Fill", barBack.transform, UiFactory.Accent);
 
-            var buttons = UiFactory.Rect("Buttons", card.transform).Place(0.56f, 0, 1, 1, 12, 16, 16, 16);
-            _buyOne = UiFactory.Button("BuyOne", buttons, UiFactory.ButtonColor, "", 30, () => Buy(BuyAmount.One), out var one);
-            _buyOne.GetComponent<RectTransform>().Place(0, 0.5f, 1, 1, 0, 6, 0, 0);
-            _buyTen = UiFactory.Button("BuyTen", buttons, UiFactory.ButtonColor, "", 28, () => Buy(BuyAmount.Ten), out var ten);
-            _buyTen.GetComponent<RectTransform>().Place(0, 0, 0.5f, 0.5f, 0, 0, 6, 6);
-            _buyMax = UiFactory.Button("BuyMax", buttons, UiFactory.ButtonColor, "", 28, () => Buy(BuyAmount.Max), out var max);
-            _buyMax.GetComponent<RectTransform>().Place(0.5f, 0, 1, 0.5f, 6, 0, 0, 6);
+            var buttons = UiFactory.Rect("Buttons", card.transform).Place(0.56f, 0, 1, 1, 12, 12, 16, 12);
+            _buyOne = UiFactory.Button("BuyOne", buttons, UiFactory.ButtonColor, "", 28, () => Buy(BuyAmount.One), out var one);
+            _buyOne.GetComponent<RectTransform>().Place(0, 2f / 3f, 1, 1, 0, 4, 0, 0);
+            _buyTen = UiFactory.Button("BuyTen", buttons, UiFactory.ButtonColor, "", 26, () => Buy(BuyAmount.Ten), out var ten);
+            _buyTen.GetComponent<RectTransform>().Place(0, 1f / 3f, 0.5f, 2f / 3f, 0, 4, 4, 4);
+            _buyMax = UiFactory.Button("BuyMax", buttons, UiFactory.ButtonColor, "", 26, () => Buy(BuyAmount.Max), out var max);
+            _buyMax.GetComponent<RectTransform>().Place(0.5f, 1f / 3f, 1, 2f / 3f, 4, 4, 0, 4);
+            _tier = UiFactory.Button("Tier", buttons, UiFactory.ButtonColor, "", 26, OnTier, out var tier);
+            _tier.GetComponent<RectTransform>().Place(0, 0, 1, 1f / 3f, 0, 0, 0, 4);
             _buyOneLabel = new CachedLabel(one);
             _buyTenLabel = new CachedLabel(ten);
             _buyMaxLabel = new CachedLabel(max);
+            _tierLabel = new CachedLabel(tier);
         }
 
         public int Type => _type;
@@ -78,7 +86,12 @@ namespace Landlord.UI
             var p = state.Run.Properties[_type];
             var maxTicks = balance.Economy.MaxTicks;
 
-            _title.Set(p.Count > 0 ? $"{def.Name}  <color=#B4B8C0>x{p.Count}</color>" : def.Name);
+            var tierMult = TierMultiplier(balance, p.TiersBought);
+            _title.Set(p.Count > 0
+                ? (tierMult > 1
+                    ? $"{def.Name}  <color=#B4B8C0>x{p.Count}</color>  <color=#F2BF40>×{tierMult:0.##}</color>"
+                    : $"{def.Name}  <color=#B4B8C0>x{p.Count}</color>")
+                : def.Name);
 
             var gross = IncomeSystem.GrossOfType(balance, state, _type);
             var tax = TaxSystem.TaxRateOfType(balance, state, _type);
@@ -105,6 +118,7 @@ namespace Landlord.UI
             UpdateButton(_buyOne, _buyOneLabel, BuyAmount.One, "Buy");
             UpdateButton(_buyTen, _buyTenLabel, BuyAmount.Ten, "x10");
             UpdateButton(_buyMax, _buyMaxLabel, BuyAmount.Max, "Max");
+            UpdateTier();
         }
 
         private void UpdateButton(Button button, CachedLabel label, BuyAmount amount, string caption)
@@ -116,9 +130,42 @@ namespace Landlord.UI
                 : $"{caption}  ${NumberFormatter.Format(preview.Cost)}");
         }
 
+        private void UpdateTier()
+        {
+            var balance = _session.Balance;
+            var state = _session.State;
+            var error = BuyTierCommand.CanBuy(balance, state, _type, out var cost);
+            var next = BuyTierCommand.Next(balance, state, _type);
+            _tier.interactable = error == TierError.None;
+            if (next == null)
+            {
+                _tierLabel.Set("Tiers: max");
+                return;
+            }
+
+            var label = $"Tier ×{next.IncomeMultiplier:0} @{next.Threshold}";
+            _tierLabel.Set(error == TierError.Locked
+                ? $"{label} · need {next.Threshold}"
+                : $"{label} ${NumberFormatter.Format(cost)}");
+        }
+
+        private static double TierMultiplier(BalanceData balance, int bought)
+        {
+            var n = System.Math.Min(bought, balance.Tiers.Count);
+            double mult = 1;
+            for (var t = 0; t < n; t++) mult *= balance.Tiers[t].IncomeMultiplier;
+            return mult;
+        }
+
         private void Buy(BuyAmount amount)
         {
             _session.BuyProperty(_type, amount);
+            Refresh();
+        }
+
+        private void OnTier()
+        {
+            _session.BuyTier(_type);
             Refresh();
         }
     }

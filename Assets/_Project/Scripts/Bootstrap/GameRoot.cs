@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Landlord.Core;
 using Landlord.Core.Commands;
 using Landlord.Core.Config;
+using Landlord.Core.Events;
 using Landlord.Core.Save;
 using Landlord.Core.State;
 using Landlord.Core.Systems;
@@ -24,9 +25,10 @@ namespace Landlord.Bootstrap
     /// same catch-up code as a cold start.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class GameRoot : MonoBehaviour, IGameSession
+    public sealed class GameRoot : MonoBehaviour, IGameSession, IDebugControls
     {
         private const int ActiveFrameRate = 60;
+        private const float DebugFastSpeed = 10f;
 
         /// <summary>Tests set these before loading the scene (services are created in Awake).</summary>
         public static ISaveService SaveServiceOverride;
@@ -51,6 +53,9 @@ namespace Landlord.Bootstrap
 
         /// <summary>Last catch-up that is long enough to show; the screen consumes it.</summary>
         public OfflineReport PendingOfflineReport { get; private set; }
+
+        /// <summary>Sim time multiplier (debug panel ×10). Always 1 outside Development / Editor builds.</summary>
+        public float SpeedScale { get; private set; } = 1f;
 
         /// <summary>Run time with sub-step precision: knock intervals (0.5 s) are finer than the 0.2 s logic step.</summary>
         public double Now => State.Run.Clock + _clock.Pending;
@@ -79,10 +84,12 @@ namespace Landlord.Bootstrap
 
         private void Update()
         {
-            var steps = _clock.Accumulate(TimeService.DeltaTime);
+            var dt = TimeService.DeltaTime * SpeedScale;
+            var steps = _clock.Accumulate(dt);
             for (var i = 0; i < steps; i++)
                 Simulation.Advance(State, _clock.StepSeconds);
 
+            // Autosave stays on wall-clock so ×10 speed does not spam the disk.
             _autosaveTimer += (float)TimeService.DeltaTime;
             if (_autosaveTimer >= _autosaveSeconds) Save();
         }
@@ -136,7 +143,57 @@ namespace Landlord.Bootstrap
             SaveService.Delete();
             State = GameStateFactory.NewGame(Balance, TimeService.UtcNowTicks);
             PendingOfflineReport = null;
+            SpeedScale = 1f;
+            _clock.Reset();
             Save();
+            View?.CloseOfflineReport();
+            View?.CloseBooks();
+            View?.Refresh();
+        }
+
+        // ------------------------------------------------------------------ IDebugControls (S2-11)
+
+        public void ToggleSpeed() => SpeedScale = SpeedScale > 1.5f ? 1f : DebugFastSpeed;
+
+        public void DebugAddCash(double amount) => State.Run.Cash += amount;
+
+        /// <summary>Runs the same offline catch-up path as a long absence, then shows the report when long enough.</summary>
+        public void DebugSkipHours(double hours)
+        {
+            var seconds = Math.Max(0, hours) * 3600;
+            var report = OfflineProgress.Apply(Simulation, State, seconds);
+            _clock.Reset();
+            Save();
+            if (seconds >= _offlineReportMinSeconds && View != null)
+                View.ShowOfflineReport(report);
+        }
+
+        public string DebugExportSave()
+        {
+            Save();
+            return SaveSerializer.ToExportString(SaveMapper.ToSave(State, Balance, State.LastSaveUtcTicks));
+        }
+
+        public bool DebugImportSave(string text, out string error)
+        {
+            try
+            {
+                var save = SaveSerializer.FromExportString(text);
+                var warnings = new List<string>();
+                State = SaveMapper.FromSave(save, Balance, warnings);
+                PendingOfflineReport = null;
+                _clock.Reset();
+                Save();
+                View?.CloseOfflineReport();
+                View?.Refresh();
+                error = null;
+                return true;
+            }
+            catch (Exception e)
+            {
+                error = e.Message;
+                return false;
+            }
         }
 
         private GameState LoadOrCreate()
@@ -198,14 +255,70 @@ namespace Landlord.Bootstrap
 
         // ------------------------------------------------------------------ IGameSession commands
 
-        public KnockResult Knock() => KnockCommand.Execute(Balance, State, Now);
+        public KnockResult Knock()
+        {
+            var r = KnockCommand.Execute(Balance, State, Now);
+            if (r.Gross > 0)
+            {
+                if (r.Phase == KnockPhase.Rent)
+                    State.Ledger.Record(Now, LedgerKind.KnockRent,
+                        Balance.Properties[r.Type].Name + " rent", r.Net, r.Tax);
+                else
+                    State.Ledger.Record(Now, LedgerKind.KnockStash, "stash", r.Net);
+            }
+            return r;
+        }
 
-        public BuyResult BuyProperty(int type, BuyAmount amount) => BuyPropertyCommand.Execute(Balance, State, type, amount);
+        public BuyResult BuyProperty(int type, BuyAmount amount)
+        {
+            var r = BuyPropertyCommand.Execute(Balance, State, type, amount);
+            if (r.Success)
+                State.Ledger.Record(Now, LedgerKind.BuyProperty,
+                    $"buy {Balance.Properties[type].Name} x{r.Bought}", -r.Cost);
+            return r;
+        }
 
-        public KnockUpgradeError BuyKnockUpgrade() => BuyKnockUpgradeCommand.Execute(Balance, State);
+        public TierError BuyTier(int type)
+        {
+            var err = BuyTierCommand.CanBuy(Balance, State, type, out var cost);
+            if (err != TierError.None) return err;
+            err = BuyTierCommand.Execute(Balance, State, type);
+            if (err == TierError.None)
+                State.Ledger.Record(Now, LedgerKind.BuyTier, Balance.Properties[type].Name + " tier", -cost);
+            return err;
+        }
 
-        public GroupUpgradeError BuyAutomation(int group) => BuyAutomationCommand.Execute(Balance, State, group);
+        public KnockUpgradeError BuyKnockUpgrade()
+        {
+            var next = BuyKnockUpgradeCommand.Next(Balance, State);
+            var err = BuyKnockUpgradeCommand.Execute(Balance, State);
+            if (err == KnockUpgradeError.None && next != null)
+                State.Ledger.Record(Now, LedgerKind.BuyHand, "hand " + next.Id, -next.Cost);
+            return err;
+        }
 
-        public GroupUpgradeError HireTaxStaff(int group) => HireTaxStaffCommand.Execute(Balance, State, group);
+        public GroupUpgradeError BuyAutomation(int group)
+        {
+            var step = BuyAutomationCommand.Next(Balance, State, group);
+            var err = BuyAutomationCommand.CanBuy(Balance, State, group, out var cost);
+            if (err != GroupUpgradeError.None) return err;
+            err = BuyAutomationCommand.Execute(Balance, State, group);
+            if (err == GroupUpgradeError.None && step != null)
+                State.Ledger.Record(Now, LedgerKind.BuyAutomation,
+                    Balance.Groups[group].Name + " " + step.Id, -cost);
+            return err;
+        }
+
+        public GroupUpgradeError HireTaxStaff(int group)
+        {
+            var slot = HireTaxStaffCommand.Next(Balance, State, group);
+            var err = HireTaxStaffCommand.CanHire(Balance, State, group, out var cost);
+            if (err != GroupUpgradeError.None) return err;
+            err = HireTaxStaffCommand.Execute(Balance, State, group);
+            if (err == GroupUpgradeError.None && slot != null)
+                State.Ledger.Record(Now, LedgerKind.HireStaff,
+                    Balance.Groups[group].Name + " " + slot.Id, -cost);
+            return err;
+        }
     }
 }

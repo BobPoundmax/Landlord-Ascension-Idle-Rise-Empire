@@ -36,6 +36,7 @@ namespace Landlord.UI
         private CachedLabel _handLabel;
         private Image _fatigueFill;
         private Button _handButton;
+        private AccountingPanel _books;
         private float _refreshTimer;
         private float _popupTimer;
 
@@ -81,11 +82,26 @@ namespace Landlord.UI
             BuildDoor(root);
             BuildCards(root);
             _root = root;
+            _books = new AccountingPanel(_session, root);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (_session is IDebugControls debug)
+                _debugPanel = new DebugPanel(debug, this, root);
+#endif
             Refresh();
         }
 
+        /// <summary>True while the Books (accounting) overlay is open.</summary>
+        public bool IsBooksOpen => _books != null && _books.IsOpen;
+
+        public void OpenBooks() => _books?.Open();
+
+        public void CloseBooks() => _books?.Close();
+
         private RectTransform _root;
         private GameObject _offlinePanel;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        private DebugPanel _debugPanel;
+#endif
 
         /// <summary>True while the "while you were away" screen is open.</summary>
         public bool IsOfflineReportOpen => _offlinePanel != null;
@@ -154,12 +170,21 @@ namespace Landlord.UI
         {
             var bar = UiFactory.Image("TopBar", root, UiFactory.Panel).rectTransform;
             bar.Place(0, 1, 1, 1, 0, -250, 0, 0);
+
+            // Whole top bar opens Books (02 §7): tap the balance to see what drains Cash.
+            var tap = bar.gameObject.AddComponent<Button>();
+            tap.transition = Selectable.Transition.None;
+            tap.onClick.AddListener(OnBooks);
+
             _cash = new CachedLabel(UiFactory.Text("Cash", bar, 78, UiFactory.TextMain));
             _cash.Text.rectTransform.Place(0, 0.48f, 1, 1, 24, 0, 24, 16);
             _income = new CachedLabel(UiFactory.Text("Income", bar, 34, UiFactory.TextDim));
             _income.Text.rectTransform.Place(0, 0.24f, 1, 0.48f, 24, 0, 24, 0);
             _stored = new CachedLabel(UiFactory.Text("Stored", bar, 30, UiFactory.TextDim));
             _stored.Text.rectTransform.Place(0, 0, 1, 0.24f, 24, 12, 24, 0);
+
+            var hint = UiFactory.Text("BooksHint", bar, 22, UiFactory.TextDim, TextAlignmentOptions.TopRight, "tap for Books");
+            hint.rectTransform.Place(0, 0.48f, 1, 1, 24, 0, 24, 8);
         }
 
         private void BuildDoor(RectTransform root)
@@ -275,6 +300,7 @@ namespace Landlord.UI
 
             RefreshDoor();
             RefreshCards();
+            if (_books != null && _books.IsOpen) _books.Refresh();
         }
 
         private void RefreshDoor()
@@ -342,6 +368,13 @@ namespace Landlord.UI
         {
             _session.BuyKnockUpgrade();
             Refresh();
+        }
+
+        private void OnBooks()
+        {
+            if (_books == null) return;
+            if (_books.IsOpen) _books.Close();
+            else _books.Open();
         }
     }
 }

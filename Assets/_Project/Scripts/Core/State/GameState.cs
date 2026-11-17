@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Landlord.Core.Events;
 
 namespace Landlord.Core.State
 {
@@ -12,6 +13,8 @@ namespace Landlord.Core.State
         public RunState Run { get; set; } = new RunState();
         /// <summary>UTC ticks of the last save; offline time is measured from here (08 §4.2).</summary>
         public long LastSaveUtcTicks { get; set; }
+        /// <summary>Last 50 cash ops for the Books panel (02 §7). Session-only, not saved.</summary>
+        public OperationLedger Ledger { get; } = new OperationLedger();
 
         public GameState Clone() => new GameState
         {

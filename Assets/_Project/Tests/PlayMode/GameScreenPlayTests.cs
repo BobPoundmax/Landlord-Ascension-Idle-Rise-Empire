@@ -117,12 +117,74 @@ namespace Landlord.PlayMode.Tests
         }
 
         [UnityTest]
+        public IEnumerator BuyTier_ThroughSession_DoublesUnitRent()
+        {
+            const int garage = 1;
+            var run = _root.State.Run;
+            run.Cash = 5000;
+            run.Properties[garage].Count = 1;
+            Assert.AreEqual(TierError.None, _root.BuyTier(garage));
+            Assert.AreEqual(1, run.Properties[garage].TiersBought);
+            Assert.AreEqual(2, IncomeSystem.UnitRent(_root.Balance, run, garage), 1e-12);
+            _root.View.Refresh();
+            yield return null;
+            Assert.AreEqual(TierError.Locked, _root.BuyTier(garage), "T2 needs 10 units");
+        }
+
+        [UnityTest]
+        public IEnumerator Books_OpenFromCash_ShowsBreakdownAndJournal()
+        {
+            _root.State.Run.Cash = 5000;
+            Assert.IsTrue(_root.BuyProperty(1, BuyAmount.One).Success);
+            _root.Knock();
+            Assert.Greater(_root.State.Ledger.Count, 0);
+
+            _root.View.OpenBooks();
+            Assert.IsTrue(_root.View.IsBooksOpen);
+            _root.View.Refresh();
+            yield return null;
+            _root.View.CloseBooks();
+            Assert.IsFalse(_root.View.IsBooksOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator DebugPanel_SpeedCashSkipAndReset()
+        {
+            Assert.AreEqual(1f, _root.SpeedScale);
+            _root.ToggleSpeed();
+            Assert.AreEqual(10f, _root.SpeedScale);
+
+            var before = _root.State.Run.Cash;
+            _root.DebugAddCash(Landlord.UI.DebugPanel.CashGrant);
+            Assert.AreEqual(before + Landlord.UI.DebugPanel.CashGrant, _root.State.Run.Cash, 1e-6);
+
+            _root.State.Run.Properties[1].Count = 20;
+            _root.State.Run.Groups[0].AutomationStage = 1;
+            _root.DebugSkipHours(8);
+            Assert.IsTrue(_root.View.IsOfflineReportOpen, "+8 h should open the away report");
+            _root.View.CloseOfflineReport();
+
+            var exported = _root.DebugExportSave();
+            Assert.IsFalse(string.IsNullOrEmpty(exported));
+
+            _root.ResetProgress();
+            Assert.AreEqual(1f, _root.SpeedScale);
+            Assert.AreEqual(1, _root.State.Run.Properties[0].Count, "fresh run keeps the cardboard box");
+            Assert.AreEqual(0, _root.State.Run.Properties[1].Count);
+
+            Assert.IsTrue(_root.DebugImportSave(exported, out var err), err);
+            Assert.AreEqual(20, _root.State.Run.Properties[1].Count, "paste restores the exported run");
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Screenshot_ForReview()
         {
             // Populate a mid-game look, then render the main camera (Screen Space - Camera canvas) to a PNG.
             var run = _root.State.Run;
             run.Cash = 123456;
             run.Properties[0].Count = 12;
+            run.Properties[0].TiersBought = 2; // ×4 on cardboard: shows tier button + mult on the card
             run.Properties[1].Count = 8;
             run.Properties[2].Count = 3;
             run.Groups[0].AutomationStage = 1; // bouncer in Slums: shows the group strip with the next step
